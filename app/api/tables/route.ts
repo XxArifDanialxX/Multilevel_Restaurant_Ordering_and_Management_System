@@ -15,7 +15,16 @@ export async function GET() {
 
     return NextResponse.json({ tables: activeTables }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
-    console.error("GET /api/tables failed:", error);
+    const err = error instanceof Error ? error : null;
+    const cause = err && err.cause instanceof Error ? err.cause : null;
+    const code =
+      (cause && "code" in cause ? String((cause as { code?: unknown }).code) : null) ??
+      (err && "code" in err ? String((err as { code?: unknown }).code) : null);
+    console.error("GET /api/tables failed:", {
+      message: err?.message ?? String(error),
+      cause: cause?.message ?? (err?.cause ? String(err.cause) : null),
+      code,
+    });
     return NextResponse.json({ error: "internal" }, { status: 500 });
   }
 }
