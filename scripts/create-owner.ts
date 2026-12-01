@@ -1,6 +1,7 @@
 import bcrypt from "bcryptjs";
 import { Pool } from "pg";
 import { z } from "zod";
+import { pgPoolOptions } from "../lib/db";
 
 async function main() {
   const email = process.env.OWNER_EMAIL?.trim().toLowerCase();
@@ -10,7 +11,7 @@ async function main() {
   }
   if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL missing");
 
-  const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+  const pool = new Pool(pgPoolOptions(process.env.DATABASE_URL));
   try {
     const client = await pool.connect();
     try {

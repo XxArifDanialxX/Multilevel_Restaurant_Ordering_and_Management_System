@@ -2,7 +2,13 @@ import { createHash } from "node:crypto";
 import { pool } from "@/lib/db";
 
 function hashKey(value: string) { return createHash("sha256").update(value).digest("hex"); }
-function requestIp(req: Request) { return req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown"; }
+function requestIp(req: Request) {
+  return (
+    req.headers.get("cf-connecting-ip")?.trim() ||
+    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    "unknown"
+  );
+}
 function keys(scope: string, identity: string, req: Request) {
   return [hashKey(`${scope}:id:${identity.toLowerCase()}`), hashKey(`${scope}:ip:${requestIp(req)}`)];
 }

@@ -15,7 +15,12 @@
 
 # next.js
 /.next/
+/.open-next/
+/.wrangler/
 /out/
+
+# cloudflare local secrets
+.dev.vars
 
 # production
 /build

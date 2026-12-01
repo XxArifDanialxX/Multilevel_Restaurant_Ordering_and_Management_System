@@ -1,8 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
-import { resolve } from "node:path";
 import { NextResponse } from "next/server";
 import { requireOwner } from "@/lib/owner-auth";
+import { saveMenuUpload } from "@/lib/menu-uploads";
 
 export const runtime = "nodejs";
 
@@ -29,11 +28,9 @@ export async function POST(req: Request) {
   if (!ext || file.type !== mime[ext]) {
     return NextResponse.json({ error: "validation_error", issues: [{ path: ["image"], message: "Gunakan gambar JPG, PNG atau WebP yang sah." }] }, { status: 400 });
   }
-  const dir = resolve(process.env.MENU_UPLOAD_DIR ?? "public/menu/uploads");
   const name = `${randomUUID()}.${ext}`;
   try {
-    await mkdir(dir, { recursive: true });
-    await writeFile(resolve(dir, name), bytes, { flag: "wx" });
+    await saveMenuUpload(name, bytes, mime[ext]);
     return NextResponse.json({ imageUrl: `/api/menu/uploads/${name}` }, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return NextResponse.json({ error: "upload_failed" }, { status: 500 });

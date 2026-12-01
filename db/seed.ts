@@ -2,6 +2,7 @@ import { config } from "dotenv";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { eq } from "drizzle-orm";
 import { Pool } from "pg";
+import { pgPoolOptions } from "../lib/db";
 import {
   categories,
   menuItems,
@@ -23,7 +24,7 @@ if (!url) {
 }
 
 async function main() {
-  const pool = new Pool({ connectionString: url, max: 4 });
+  const pool = new Pool(pgPoolOptions(url!, { max: 4 }));
   const db = drizzle(pool);
 
   try {

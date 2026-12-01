@@ -2,6 +2,8 @@
 
 Restaurant ordering and management system built with Next.js 16, React 19, TypeScript, Tailwind CSS v4, PostgreSQL 17, and Drizzle ORM. Customers order from a QR menu, a cashier confirms payment, and the kitchen completes the order. The owner manages sales and restaurant operations under `/admin`.
 
+![Dayana Tomyam & Western Application Workflow](./image/Dayana-workflow.jpg)
+
 ## Start the app in Windows + WSL
 
 The application runs through Docker Compose. You need Docker Desktop with the **WSL 2 backend** and WSL integration enabled for the Debian distribution containing this project. Docker's [WSL setup guide](https://docs.docker.com/desktop/features/wsl/) shows the Windows settings.

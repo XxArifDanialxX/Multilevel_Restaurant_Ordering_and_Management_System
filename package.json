@@ -12,7 +12,11 @@
     "owner:create": "node --env-file=.env.local --import tsx scripts/create-owner.ts",
     "db:seed": "node --env-file=.env.local --import tsx db/seed.ts",
     "db:studio": "drizzle-kit studio",
-    "images:fetch": "node --import tsx scripts/fetch-menu-images.ts"
+    "images:fetch": "node --import tsx scripts/fetch-menu-images.ts",
+    "cf:build": "opennextjs-cloudflare build",
+    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "upload": "opennextjs-cloudflare build && opennextjs-cloudflare upload"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
@@ -28,6 +32,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@opennextjs/cloudflare": "^1.20.19",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/pg": "^8.11.11",
@@ -39,6 +44,7 @@
     "eslint-config-next": "16.4.6",
     "tailwindcss": "4.3.3",
     "tsx": "^4.19.2",
-    "typescript": "^5"
+    "typescript": "^5",
+    "wrangler": "^4.170.0"
   }
 }
