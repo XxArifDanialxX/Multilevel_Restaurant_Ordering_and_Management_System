@@ -23,10 +23,11 @@
   // Optional: enable Cloudflare Hyperdrive for faster pooled Supabase PostgreSQL connections.
   // Run: npx wrangler hyperdrive create dayana-supabase --connection-string="<SUPABASE_DIRECT_OR_SESSION_URL>"
   // Then uncomment and paste the returned ID below:
-   "hyperdrive": [
-     {
-       "binding": "HYPERDRIVE",
-       "id": "da1eca6a42d349649985e3c5f4352d4c"
-     }
-   ]
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      "id": "da1eca6a42d349649985e3c5f4352d4c",
+      "localConnectionString": "postgres://dayana:dayana@127.0.0.1:15432/dayana"
+    }
+  ]
 }
