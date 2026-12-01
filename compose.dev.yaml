@@ -1,0 +1,17 @@
+services:
+  web:
+    build:
+      context: .
+      target: development
+    restart: "no"
+    environment:
+      NODE_ENV: development
+    volumes:
+      - ./app:/app/app
+      - ./components:/app/components
+      - ./lib:/app/lib
+      - ./db:/app/db
+      - ./public:/app/public
+      - ./proxy.ts:/app/proxy.ts:ro
+      - ./next.config.ts:/app/next.config.ts:ro
+      - ./tsconfig.json:/app/tsconfig.json:ro

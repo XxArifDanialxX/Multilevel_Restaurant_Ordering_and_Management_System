@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="ms" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dayana Tomyam & Western — Sistem Pesanan Meja</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            fontFamily: {
+              display: ['Fraunces', 'Georgia', 'serif'],
+              sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif']
+            },
+            colors: {
+              brand: { 400: '#fb923c', 500: '#f97316', 600: '#ea580c', strong: '#ff7a1a' },
+              surface: { dark: '#0c0a09', card: '#171310', muted: '#241e1a' },
+              cream: '#f7f0e6',
+              turmeric: '#fbbf24'
+            },
+            borderRadius: { 'panel': '1.75rem' },
+            boxShadow: {
+              raised: '0 25px 50px -12px rgba(234, 88, 12, 0.30)',
+              card: '0 10px 30px -12px rgba(0,0,0,0.6)'
+            }
+          }
+        }
+      }
+    </script>
+
+    <style>
+      html { scroll-behavior: smooth; }
+
+      body::before {
+        content: '';
+        position: fixed; inset: 0; z-index: 9999; pointer-events: none;
+        opacity: .045;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      }
+
+      .no-scrollbar::-webkit-scrollbar { display: none; }
+      .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+      #drawer { transform: translateX(100%); transition: transform .4s cubic-bezier(.22,1,.36,1); }
+      #drawer.open { transform: translateX(0); }
+      #drawer-backdrop { opacity: 0; pointer-events: none; transition: opacity .3s ease; }
+      #drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+
+      #success-modal { opacity: 0; pointer-events: none; transition: opacity .25s ease; }
+      #success-modal.open { opacity: 1; pointer-events: auto; }
+      #success-card { transform: scale(.92) translateY(12px); transition: transform .35s cubic-bezier(.22,1,.36,1); }
+      #success-modal.open #success-card { transform: scale(1) translateY(0); }
+
+      #toast { transform: translateY(20px); opacity: 0; transition: all .3s cubic-bezier(.22,1,.36,1); }
+      #toast.show { transform: translateY(0); opacity: 1; }
+
+      #floating-cart { transition: opacity .3s ease, transform .3s cubic-bezier(.22,1,.36,1); }
+      #floating-cart.hidden { opacity: 0; transform: translateY(24px); pointer-events: none; }
+
+      @keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+      .reveal { opacity: 0; animation: fadeUp .55s cubic-bezier(.22,1,.36,1) forwards; }
+
+      @keyframes steam {
+        0%, 100% { transform: translateY(0) scaleX(1); opacity: .5; }
+        50% { transform: translateY(-6px) scaleX(1.15); opacity: 1; }
+      }
+      .steam { animation: steam 2.4s ease-in-out infinite; }
+    </style>
+</head>
+
+<body class="bg-surface-dark text-cream min-h-screen antialiased selection:bg-brand-500 selection:text-white pb-40">
+
+    <!-- ══════════ STICKY HEADER ══════════ -->
+    <header class="sticky top-0 z-40 h-16 border-b border-white/[0.07] bg-surface-dark/85 backdrop-blur-xl">
+        <div class="mx-auto flex h-full max-w-4xl items-center justify-between gap-3 px-4 sm:px-6">
+            <div class="flex min-w-0 items-center gap-2.5">
+                <div class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-brand-600 font-display text-sm font-black text-white shadow-lg shadow-brand-500/25">D</div>
+                <div class="min-w-0 leading-tight">
+                    <p class="truncate font-display text-[15px] font-bold text-cream">Dayana Tomyam</p>
+                    <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-brand-400">& Western</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <div class="hidden items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[11px] font-bold uppercase tracking-widest text-cream/80 sm:flex">
+                    <svg class="h-3.5 w-3.5 text-brand-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V7a2 2 0 00-2-2H6a2 2 0 00-2 2v6m16 0v4a2 2 0 01-2 2H6a2 2 0 01-2-2v-4m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/></svg>
+                    Meja 5
+                </div>
+                <button onclick="openCart()" class="relative grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-white/[0.04] text-cream transition hover:border-brand-500/50 hover:bg-brand-500/10 active:scale-95">
+                    <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+                    <span id="header-cart-count" class="absolute -right-1.5 -top-1.5 hidden min-w-[18px] rounded-full bg-brand-500 px-1 text-[10px] font-black leading-[18px] text-white shadow">0</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <div class="mx-auto w-full max-w-4xl px-4 pt-5 sm:px-6">
+
+        <!-- ══════════ HERO ══════════ -->
+        <header class="reveal relative mb-6 overflow-hidden rounded-panel border border-white/10 shadow-2xl">
+            <img src="https://images.unsplash.com/photo-1548946522-4a3bde1c35b9?auto=format&fit=crop&w=1200&q=80"
+                 alt="Hidangan tomyam Dayana"
+                 class="absolute inset-0 h-full w-full scale-105 transform object-cover opacity-40 transition duration-700 hover:scale-100">
+            <div class="absolute inset-0 bg-gradient-to-r from-surface-dark via-surface-dark/90 to-surface-dark/30"></div>
+            <div class="absolute inset-0 bg-gradient-to-t from-surface-dark/80 via-transparent to-transparent"></div>
+
+            <div class="relative flex flex-col gap-6 p-6 sm:flex-row sm:items-end sm:justify-between sm:p-9">
+                <div class="max-w-lg">
+                    <div class="mb-4 inline-flex items-center gap-2 rounded-full border border-brand-500/30 bg-brand-500/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-brand-400 backdrop-blur-md">
+                        <span class="steam h-1.5 w-1.5 rounded-full bg-brand-500"></span>
+                        Dapur sedang dibuka
+                    </div>
+
+                    <h1 class="font-display text-[34px] font-black leading-[1.05] tracking-tight text-cream sm:text-5xl">
+                        Segar dari wok,<br>
+                        <span class="bg-gradient-to-r from-brand-400 via-turmeric to-amber-300 bg-clip-text text-transparent">pasti memikat selera.</span>
+                    </h1>
+
+                    <p class="mt-3 max-w-md text-sm leading-relaxed text-cream/60">
+                        Pilih menu kegemaran anda, hantar pesanan terus ke dapur, dan buat bayaran di kaunter.
+                    </p>
+
+                    <a href="#menu" class="mt-5 inline-flex items-center gap-2 rounded-xl bg-cream px-5 py-2.5 text-sm font-extrabold text-surface-dark transition hover:bg-brand-400 hover:text-white active:scale-95">
+                        Lihat Menu
+                        <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 14l-7 7m0 0l-7-7m7 7V3"/></svg>
+                    </a>
+                </div>
+
+                <div class="flex shrink-0 gap-3">
+                    <div class="rounded-2xl border border-white/10 bg-black/40 px-4 py-3 text-center backdrop-blur-xl">
+                        <p id="stat-total" class="font-display text-2xl font-black text-cream">0</p>
+                        <p class="text-[10px] font-bold uppercase tracking-widest text-cream/45">Menu</p>
+                    </div>
+                    <div class="rounded-2xl border border-white/10 bg-black/40 px-4 py-3 text-center backdrop-blur-xl">
+                        <p class="font-display text-2xl font-black text-cream">5</p>
+                        <p class="text-[10px] font-bold uppercase tracking-widest text-cream/45">Meja</p>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- ══════════ SEARCH ══════════ -->
+        <div class="reveal mb-4" style="animation-delay:.08s">
+            <div class="relative">
+                <svg class="pointer-events-none absolute left-4 top-1/2 h-4.5 w-4.5 -translate-y-1/2 text-cream/35" width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 10.5a6.5 6.5 0 11-13 0 6.5 6.5 0 0113 0z"/></svg>
+                <input id="search-input" type="search" placeholder="Cari tomyam, chicken chop, teh tarik…"
+                       class="w-full rounded-2xl border border-white/10 bg-surface-card/80 py-3.5 pl-11 pr-4 text-sm text-cream placeholder-cream/35 outline-none transition backdrop-blur-xl focus:border-brand-500/60 focus:bg-surface-card focus:ring-2 focus:ring-brand-500/20">
+            </div>
+        </div>
+
+        <!-- ══════════ TWO-LEVEL NAV (STICKY) ══════════ -->
+        <nav id="menu-nav" class="sticky top-16 z-30 -mx-4 scroll-mt-44 border-b border-white/[0.07] bg-surface-dark/92 px-4 pb-3 pt-3 backdrop-blur-xl sm:-mx-6 sm:px-6">
+
+            <!-- Level 1 : Makanan / Minuman / Dessert -->
+            <div id="main-tabs" class="mb-2.5 grid grid-cols-3 gap-1.5 rounded-2xl border border-white/[0.08] bg-surface-card/60 p-1.5"></div>
+
+            <!-- Level 2 : sub-kategori (berubah mengikut tab utama) -->
+            <div id="sub-tabs" class="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1"></div>
+        </nav>
+
+        <!-- ══════════ MENU ══════════ -->
+        <main id="menu" class="scroll-mt-44 pt-8">
+            <div id="menu-sections" class="space-y-10"></div>
+        </main>
+
+        <footer class="mt-14 border-t border-white/[0.07] py-8 text-center">
+            <p class="font-display text-lg font-bold text-cream">Dayana Tomyam &amp; Western</p>
+            <p class="mt-1 text-xs text-cream/40">Bayaran tunai &amp; e-Dompet di kaunter · Buka 12:00 tgh – 11:00 mlm</p>
+        </footer>
+    </div>
+
+    <!-- ══════════ FLOATING CART BAR ══════════ -->
+    <div id="floating-cart" class="fixed inset-x-4 bottom-6 z-40 mx-auto hidden max-w-md">
+        <button onclick="openCart()" class="flex w-full items-center justify-between rounded-2xl border border-white/15 bg-gradient-to-r from-brand-600 via-brand-500 to-amber-600 p-3.5 pl-4 text-white shadow-[0_20px_45px_-10px_rgba(234,88,12,0.55)] transition hover:brightness-105 active:scale-[0.99]">
+            <div class="flex items-center gap-3">
+                <div id="cart-count" class="grid h-10 w-10 place-items-center rounded-xl bg-white/20 text-sm font-black backdrop-blur">0</div>
+                <div class="text-left leading-tight">
+                    <p class="text-sm font-extrabold tracking-wide">Senarai Pesanan</p>
+                    <p class="text-[11px] font-medium text-white/70">Hantar ke dapur</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <span id="cart-total" class="font-display text-lg font-black tracking-wide">RM 0.00</span>
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+            </div>
+        </button>
+    </div>
+
+    <!-- ══════════ CART DRAWER ══════════ -->
+    <div id="drawer-backdrop" onclick="closeCart()" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm"></div>
+
+    <aside id="drawer" class="fixed inset-y-0 right-0 z-[60] flex w-full max-w-md flex-col border-l border-white/10 bg-surface-dark shadow-2xl">
+        <div class="flex items-center justify-between border-b border-white/[0.07] px-5 py-4">
+            <div>
+                <h2 class="font-display text-xl font-black text-cream">Pesanan Anda</h2>
+                <p class="text-[11px] font-semibold uppercase tracking-widest text-brand-400">Meja #5</p>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="clearCart()" class="hidden rounded-lg px-3 py-2 text-xs font-bold text-cream/50 transition hover:bg-white/5 hover:text-red-400 sm:block" id="clear-cart-btn">Kosongkan</button>
+                <button onclick="closeCart()" class="grid h-9 w-9 place-items-center rounded-lg border border-white/10 text-cream/70 transition hover:bg-white/5 active:scale-95">
+                    <svg width="18" height="18" class="h-4.5 w-4.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+        </div>
+
+        <div id="cart-items" class="flex-1 overflow-y-auto px-5 py-4"></div>
+
+        <div class="border-t border-white/[0.07] bg-surface-card/60 px-5 py-5 backdrop-blur-xl">
+            <div class="mb-1 flex items-center justify-between text-sm text-cream/55">
+                <span>Subtotal</span><span id="drawer-subtotal">RM 0.00</span>
+            </div>
+            <div class="mb-4 flex items-center justify-between text-sm text-cream/55">
+                <span>Service charge</span><span class="font-semibold text-turmeric">Percuma</span>
+            </div>
+            <div class="mb-4 flex items-end justify-between border-t border-dashed border-white/15 pt-4">
+                <span class="text-sm font-bold uppercase tracking-widest text-cream/70">Jumlah</span>
+                <span id="drawer-total" class="font-display text-2xl font-black text-brand-400">RM 0.00</span>
+            </div>
+            <button id="checkout-btn" onclick="checkout()" class="w-full rounded-2xl bg-gradient-to-r from-brand-600 to-brand-500 py-4 text-sm font-extrabold uppercase tracking-widest text-white shadow-raised transition hover:brightness-110 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40">
+                Hantar Pesanan ke Dapur
+            </button>
+            <p class="mt-3 text-center text-[11px] text-cream/40">Bayaran dibuat di kaunter selepas pesanan dihantar.</p>
+        </div>
+    </aside>
+
+    <!-- ══════════ SUCCESS MODAL ══════════ -->
+    <div id="success-modal" class="fixed inset-0 z-[70] grid place-items-center bg-black/75 p-5 backdrop-blur-sm">
+        <div id="success-card" class="w-full max-w-sm rounded-3xl border border-white/10 bg-surface-card p-7 text-center shadow-2xl">
+            <div class="mx-auto mb-5 grid h-16 w-16 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-amber-500 shadow-lg shadow-brand-500/40">
+                <svg class="h-8 w-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>
+            </div>
+            <h3 class="font-display text-2xl font-black text-cream">Pesanan dihantar!</h3>
+            <p class="mt-2 text-sm leading-relaxed text-cream/55">
+                Pesanan <span id="order-code" class="font-bold text-brand-400">#DT-000</span> telah dihantar ke dapur.
+                Sila ke kaunter untuk membuat bayaran.
+            </p>
+            <div class="my-5 space-y-2 rounded-2xl border border-white/[0.08] bg-black/25 p-4 text-left text-sm">
+                <div class="flex justify-between text-cream/55"><span>Bilangan hidangan</span><span id="order-items" class="font-bold text-cream">0</span></div>
+                <div class="flex justify-between text-cream/55"><span>Jumlah bayaran</span><span id="order-total" class="font-display font-black text-turmeric">RM 0.00</span></div>
+            </div>
+            <button onclick="closeSuccess()" class="w-full rounded-2xl bg-cream py-3.5 text-sm font-extrabold text-surface-dark transition hover:bg-brand-400 hover:text-white active:scale-95">
+                Selesai
+            </button>
+        </div>
+    </div>
+
+    <!-- ══════════ TOAST ══════════ -->
+    <div id="toast" class="pointer-events-none fixed inset-x-0 bottom-28 z-[80] mx-auto w-fit max-w-[90%] rounded-full border border-white/10 bg-surface-card px-5 py-3 text-sm font-semibold text-cream shadow-2xl">
+        <span id="toast-text">Ditambah ke pesanan</span>
+    </div>
+
+    <script>
+    /* ═══════════════════════════════════════════
+       HIERARKI TAB
+       main : makanan | minuman | dessert
+       sub  : mengikut main (lihat SUB_TABS)
+    ═══════════════════════════════════════════ */
+    const MAIN_TABS = [
+        { id: 'makanan', label: 'Makanan', emoji: '🍛' },
+        { id: 'minuman', label: 'Minuman', emoji: '🥤' },
+        { id: 'dessert', label: 'Dessert', emoji: '🍧' }
+    ];
+
+    const SUB_TABS = {
+        makanan: [
+            { id: 'all',      label: 'Semua Makanan',  emoji: '🍽️' },
+            { id: 'tomyam',   label: 'Tomyam & Sup',   emoji: '🍲' },
+            { id: 'ayam',     label: 'Ayam',           emoji: '🍗' },
+            { id: 'daging',   label: 'Daging',         emoji: '🥩' },
+            { id: 'siakap',   label: 'Ikan Siakap',    emoji: '🐟' },
+            { id: 'sotong',   label: 'Sotong',         emoji: '🦑' },
+            { id: 'udang',    label: 'Udang',          emoji: '🦐' },
+            { id: 'western',  label: 'Western Food',   emoji: '🍟' },
+            { id: 'sayur',    label: 'Sayur',          emoji: '🥬' },
+            { id: 'nasi',     label: 'Nasi Goreng',    emoji: '🍚' },
+            { id: 'mee',      label: 'Mee & Bihun',    emoji: '🍜' },
+            { id: 'hotplate', label: 'Hotplate',       emoji: '🔥' }
+        ],
+        minuman: [
+            { id: 'all',      label: 'Semua Minuman',  emoji: '🥤' },
+            { id: 'sejuk',    label: 'Minuman Sejuk',  emoji: '🧊' },
+            { id: 'panas',    label: 'Minuman Panas',  emoji: '☕' },
+            { id: 'blended',  label: 'Ais Blended',    emoji: '🥛' },
+            { id: 'jus',      label: 'Jus',            emoji: '🍊' },
+            { id: 'lain',     label: 'Lain-lain',      emoji: '💧' }
+        ],
+        dessert: [
+            { id: 'all',          label: 'Semua Dessert',   emoji: '✨' },
+            { id: 'tradisional',  label: 'Tradisional',     emoji: '🍡' },
+            { id: 'ais',          label: 'Ais & Sejuk',     emoji: '🍨' },
+            { id: 'kek',          label: 'Kek & Kuih',      emoji: '🍰' }
+        ]
+    };
+
+    const IMG = {
+        tomyam:   'https://images.unsplash.com/photo-1548946522-4a3bde1c35b9?auto=format&fit=crop&w=400&q=80',
+        sup:      'https://images.unsplash.com/photo-1603133872878-684f208fb84b?auto=format&fit=crop&w=400&q=80',
+        ayam:     'https://images.unsplash.com/photo-1562967914-608f82629710?auto=format&fit=crop&w=400&q=80',
+        daging:   'https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=400&q=80',
+        ikan:     'https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=400&q=80',
+        sotong:   'https://images.unsplash.com/photo-1599487488170-d11ec9c172f0?auto=format&fit=crop&w=400&q=80',
+        udang:    'https://images.unsplash.com/photo-1565680314427-a1ab3c760da6?auto=format&fit=crop&w=400&q=80',
+        chop:     'https://images.unsplash.com/photo-1632778149955-e80f8ceca2e8?auto=format&fit=crop&w=400&q=80',
+        fishchip: 'https://images.unsplash.com/photo-1579208575657-c595a05383b7?auto=format&fit=crop&w=400&q=80',
+        pasta:    'https://images.unsplash.com/photo-1612874742237-6526221588e3?auto=format&fit=crop&w=400&q=80',
+        sayur:    'https://images.unsplash.com/photo-1540420773420-3366772f4999?auto=format&fit=crop&w=400&q=80',
+        nasi:     'https://images.unsplash.com/photo-1512058564366-18510be2db19?auto=format&fit=crop&w=400&q=80',
+        mee:      'https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=400&q=80',
+        maggi:    'https://images.unsplash.com/photo-1555126634-323283e090fa?auto=format&fit=crop&w=400&q=80',
+        hotplate: 'https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=400&q=80',
+        mangga:   'https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=400&q=80',
+        cendol:   'https://images.unsplash.com/photo-1551024601-bec78aea704b?auto=format&fit=crop&w=400&q=80',
+        teh:      'https://images.unsplash.com/photo-1556679343-c7306c1976bc?auto=format&fit=crop&w=400&q=80',
+        milo:     'https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=400&q=80',
+        cake:     'https://images.unsplash.com/photo-1578985545062-69928b1d9587?auto=format&fit=crop&w=400&q=80'
+    };
+
+    /* ═══════════ MENU DATA — main + sub ═══════════ */
+    const MENU_ITEMS = [
+        /* ── MAKANAN ── */
+        { id: 1,  main: 'makanan', sub: 'tomyam',   name: 'Tomyam Ayam',          price: 10.00, img: IMG.tomyam,   desc: 'Kuah tomyam segar dengan ayam, serai dan daun limau.' },
+        { id: 2,  main: 'makanan', sub: 'tomyam',   name: 'Tomyam Daging',        price: 11.00, img: IMG.tomyam,   desc: 'Daging lembut dalam kuah tomyam pekat dan pedas.' },
+        { id: 3,  main: 'makanan', sub: 'tomyam',   name: 'Tomyam Seafood',       price: 14.00, img: IMG.tomyam,   desc: 'Udang, sotong dan ikan segar dalam kuah tomyam.' },
+        { id: 4,  main: 'makanan', sub: 'tomyam',   name: 'Tomyam Campur',        price: 13.00, img: IMG.tomyam,   desc: 'Ayam, udang dan sayur segar direneh bersama.' },
+        { id: 5,  main: 'makanan', sub: 'tomyam',   name: 'Sup Ekor',             price: 15.00, img: IMG.sup,      desc: 'Sup ekor sapi mereneh lama, pekat berlemak.' },
+        { id: 6,  main: 'makanan', sub: 'tomyam',   name: 'Sup Tulang',           price: 10.00, img: IMG.sup,      desc: 'Tulang sapi empuk dengan sup herba panas.' },
+
+        { id: 7,  main: 'makanan', sub: 'ayam',     name: 'Ayam Paprik',          price: 9.50,  img: IMG.ayam,     desc: 'Ayam bersos paprik, pedas manis dengan bawang.' },
+        { id: 8,  main: 'makanan', sub: 'ayam',     name: 'Ayam Goreng Kunyit',   price: 9.00,  img: IMG.ayam,     desc: 'Ayam goreng berempah kunyit, rangup dan wangi.' },
+        { id: 9,  main: 'makanan', sub: 'ayam',     name: 'Ayam Butter',          price: 11.50, img: IMG.ayam,     desc: 'Ayam celup sos butter telur yang lembut.' },
+        { id: 10, main: 'makanan', sub: 'ayam',     name: 'Ayam Tiga Rasa',       price: 11.00, img: IMG.ayam,     desc: 'Manis, masam dan pedas dalam satu hidangan.' },
+
+        { id: 11, main: 'makanan', sub: 'daging',   name: 'Daging Merah',         price: 10.50, img: IMG.daging,   desc: 'Daging berkuah pekat, pedas manis kegemaran.' },
+        { id: 12, main: 'makanan', sub: 'daging',   name: 'Daging Black Pepper',  price: 11.00, img: IMG.daging,   desc: 'Daging diladah hitam, aroma pekat dan kuat.' },
+        { id: 13, main: 'makanan', sub: 'daging',   name: 'Daging Paprik',        price: 10.50, img: IMG.daging,   desc: 'Daging dimasak sos paprik bersama bawang.' },
+
+        { id: 14, main: 'makanan', sub: 'siakap',   name: 'Siakap 3 Rasa',        price: 38.00, img: IMG.ikan,     desc: 'Siakap goreng disiram sos tiga rasa segar.' },
+        { id: 15, main: 'makanan', sub: 'siakap',   name: 'Siakap Stim Limau',    price: 38.00, img: IMG.ikan,     desc: 'Siakap stim dengan limau kasturi dan herba.' },
+
+        { id: 16, main: 'makanan', sub: 'sotong',   name: 'Sotong Goreng Tepung', price: 14.00, img: IMG.sotong,   desc: 'Sotong rangup disalut tepung pedas.' },
+        { id: 17, main: 'makanan', sub: 'udang',    name: 'Udang Butter',         price: 15.00, img: IMG.udang,    desc: 'Udang segar dalam sos butter yang wangi.' },
+
+        { id: 18, main: 'makanan', sub: 'western',  name: 'Crispy Chicken Chop',  price: 15.90, img: IMG.chop,     desc: 'Kulit rangup, daging lembut, sos blackpepper.' },
+        { id: 19, main: 'makanan', sub: 'western',  name: 'Grilled Lamb Chop',    price: 24.90, img: IMG.daging,   desc: 'Lamb panggang dengan sos herba dan kentang.' },
+        { id: 20, main: 'makanan', sub: 'western',  name: 'Fish & Chips',         price: 16.50, img: IMG.fishchip, desc: 'Ikan disalut tepung rangup dengan kentang.' },
+        { id: 21, main: 'makanan', sub: 'western',  name: 'Spaghetti Carbonara',  price: 15.50, img: IMG.pasta,    desc: 'Pasta berkrim dengan daging dan keju parut.' },
+
+        { id: 22, main: 'makanan', sub: 'sayur',    name: 'Kailan Ikan Masin',    price: 9.00,  img: IMG.sayur,    desc: 'Kailan rangup bersama ikan masin yang gurih.' },
+        { id: 23, main: 'makanan', sub: 'sayur',    name: 'Kangkung Belacan',     price: 7.00,  img: IMG.sayur,    desc: 'Kangkung tumis belacan, pedas dan wangi.' },
+
+        { id: 24, main: 'makanan', sub: 'nasi',     name: 'Nasi Goreng Kampung',  price: 8.50,  img: IMG.nasi,     desc: 'Nasi goreng kampung dengan ikan bilis dan telur.' },
+        { id: 25, main: 'makanan', sub: 'nasi',     name: 'Nasi Goreng USA',      price: 11.50, img: IMG.nasi,     desc: 'Nasi goreng berapi dengan ayam dan telur.' },
+        { id: 26, main: 'makanan', sub: 'nasi',     name: 'Nasi Goreng Pattaya',  price: 10.00, img: IMG.nasi,     desc: 'Nasi goreng istimewa bersalut telur lembut.' },
+
+        { id: 27, main: 'makanan', sub: 'mee',      name: 'Mee Goreng Mamak',     price: 8.50,  img: IMG.mee,      desc: 'Mee goreng mamak, pedas manis dan berkuah.' },
+        { id: 28, main: 'makanan', sub: 'mee',      name: 'Maggi Tomyam',         price: 9.00,  img: IMG.maggi,    desc: 'Maggi tomyam panas, ringkas dan menyegarkan.' },
+
+        { id: 29, main: 'makanan', sub: 'hotplate', name: 'Sizzling Yee Mee',     price: 11.00, img: IMG.hotplate, desc: 'Yee mee panas di atas hotplate berkuah pekat.' },
+
+        /* ── MINUMAN ── */
+        { id: 30, main: 'minuman', sub: 'sejuk',    name: 'Teh Tarik Ais',        price: 3.50,  img: IMG.teh,    desc: 'Teh tarik sejuk dengan ais, lemak dan manis.' },
+        { id: 31, main: 'minuman', sub: 'sejuk',    name: 'Milo Ais',             price: 4.50,  img: IMG.milo,   desc: 'Milo sejuk pekat, kegemaran sekeluarga.' },
+        { id: 32, main: 'minuman', sub: 'sejuk',    name: 'Sirap Ais',            price: 3.00,  img: IMG.teh,    desc: 'Sirap merah sejuk dengan susu pekat.' },
+        { id: 33, main: 'minuman', sub: 'sejuk',    name: 'Air Limau Ais',        price: 3.50,  img: IMG.teh,    desc: 'Limau segar diperas, masam manis menyegarkan.' },
+        { id: 34, main: 'minuman', sub: 'sejuk',    name: 'Thai Milk Tea',        price: 5.00,  img: IMG.teh,    desc: 'Teh susu Thai yang harum dan lemak manis.' },
+        { id: 35, main: 'minuman', sub: 'sejuk',    name: 'Air Bandung',          price: 4.50,  img: IMG.teh,    desc: 'Sirap mawar dengan susu sejuk yang lemak.' },
+
+        { id: 36, main: 'minuman', sub: 'panas',    name: 'Teh Tarik',            price: 3.00,  img: IMG.teh,    desc: 'Teh tarik klasik, lemak manis dan berbuih.' },
+        { id: 37, main: 'minuman', sub: 'panas',    name: 'Kopi O',               price: 3.00,  img: IMG.teh,    desc: 'Kopi hitam pekat, tanpa gula.' },
+        { id: 38, main: 'minuman', sub: 'panas',    name: 'Milo Panas',           price: 4.00,  img: IMG.milo,   desc: 'Milo panas berkrim, menghangatkan.' },
+        { id: 39, main: 'minuman', sub: 'panas',    name: 'Horlicks Panas',       price: 4.00,  img: IMG.milo,   desc: 'Horlicks panas dengan buih lembut.' },
+
+        { id: 40, main: 'minuman', sub: 'blended',  name: 'Cappuccino Blended',   price: 7.50,  img: IMG.teh,    desc: 'Kopi disejukkan dan dikisar berkrim.' },
+        { id: 41, main: 'minuman', sub: 'blended',  name: 'Oreo Blended',         price: 7.50,  img: IMG.teh,    desc: 'Susu kisar dengan biskut Oreo rangup.' },
+        { id: 42, main: 'minuman', sub: 'blended',  name: 'Mango Blended',        price: 8.50,  img: IMG.mangga, desc: 'Mangga segar dikisar dengan ais dan susu.' },
+
+        { id: 43, main: 'minuman', sub: 'jus',      name: 'Jus Tembikai',         price: 6.00,  img: IMG.teh,    desc: 'Tembikai segar dikisar tanpa gula tambahan.' },
+        { id: 44, main: 'minuman', sub: 'jus',      name: 'Jus Oren',             price: 5.50,  img: IMG.teh,    desc: 'Oren segar diperas, masam manis semula jadi.' },
+        { id: 45, main: 'minuman', sub: 'jus',      name: 'Jus Mangga',           price: 7.00,  img: IMG.mangga, desc: 'Mangga harum manis dikisar pekat.' },
+
+        { id: 46, main: 'minuman', sub: 'lain',     name: 'Air Mineral',          price: 2.00,  img: IMG.teh,    desc: 'Air mineral botol sejuk.' },
+        { id: 47, main: 'minuman', sub: 'lain',     name: 'Air Tebu',             price: 4.50,  img: IMG.teh,    desc: 'Tebu dipres segar, manis semula jadi.' },
+        { id: 48, main: 'minuman', sub: 'lain',     name: 'Air Kelapa',           price: 5.00,  img: IMG.teh,    desc: 'Kelapa muda sejuk, segar dan lembut.' },
+
+        /* ── DESSERT ── */
+        { id: 49, main: 'dessert', sub: 'tradisional', name: 'Pulut Mangga',      price: 9.50, img: IMG.mangga, desc: 'Pulut lembut bersama mangga dan santan.' },
+        { id: 50, main: 'dessert', sub: 'tradisional', name: 'Cendol',            price: 5.00, img: IMG.cendol, desc: 'Cendol sejuk dengan gula melaka dan santan.' },
+        { id: 51, main: 'dessert', sub: 'tradisional', name: 'Sago Gula Melaka',  price: 6.50, img: IMG.cendol, desc: 'Sago lembut disiram gula melaka dan santan.' },
+        { id: 52, main: 'dessert', sub: 'tradisional', name: 'Pengat Pisang',     price: 5.50, img: IMG.mangga, desc: 'Pisang direneh santan dengan gula melaka.' },
+        { id: 53, main: 'dessert', sub: 'ais',         name: 'Ais Kacang',        price: 6.00, img: IMG.cendol, desc: 'Ais parut dengan kacang, sirap dan santan.' },
+        { id: 54, main: 'dessert', sub: 'ais',         name: 'ABC',               price: 6.50, img: IMG.cendol, desc: 'Ais batu campur pelbagai topping segar.' },
+        { id: 55, main: 'dessert', sub: 'kek',         name: 'Kek Coklat Lava',   price: 9.90, img: IMG.cake,   desc: 'Kek coklat lembut dengan lava cair hangat.' },
+        { id: 56, main: 'dessert', sub: 'kek',         name: 'Kuih Seri Muka',    price: 4.00, img: IMG.cendol, desc: 'Lapisan pandan dan pulut yang lembut.' }
+    ];
+
+    /* ═══════════ STATE ═══════════ */
+    let cart = {};
+    let activeMain = 'makanan';
+    let activeSub  = 'all';
+    let query = '';
+
+    const fmt = v => 'RM ' + v.toFixed(2);
+    const subsOf  = () => SUB_TABS[activeMain];
+    const subObj  = id => subsOf().find(s => s.id === id) || { label: id, emoji: '•' };
+    const mainObj = id => MAIN_TABS.find(m => m.id === id) || { label: id, emoji: '' };
+
+    /* ═══════════ LEVEL 1 : MAIN TABS ═══════════ */
+    function renderMainTabs() {
+        document.getElementById('main-tabs').innerHTML = MAIN_TABS.map(t => {
+            const active = t.id === activeMain;
+            return `
+            <button data-main="${t.id}"
+                class="main-btn flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-extrabold tracking-wide transition-all duration-200 sm:text-[13px]
+                ${active
+                    ? 'bg-gradient-to-r from-brand-500 to-amber-600 text-white shadow-md shadow-brand-500/30'
+                    : 'text-cream/45 hover:bg-white/5 hover:text-cream'}">
+                <span>${t.emoji}</span>${t.label}
+            </button>`;
+        }).join('');
+
+        document.querySelectorAll('.main-btn').forEach(btn => {
+            btn.addEventListener('click', () => setMainTab(btn.dataset.main));
+        });
+    }
+
+    function setMainTab(id) {
+        if (id === activeMain) return;
+        activeMain = id;
+        activeSub  = 'all';                 // reset sub-tab bila tukar tab utama
+        renderMainTabs();
+        renderSubTabs();
+        renderMenu(false);
+
+        // pastikan nav kelihatan, kemudian tengahkan pill sub yang aktif
+        const nav = document.getElementById('menu-nav');
+        const top = nav.getBoundingClientRect().top + window.scrollY - 64;
+        window.scrollTo({ top: Math.max(top, 0), behavior: 'smooth' });
+        requestAnimationFrame(centerActiveSub);
+    }
+
+    /* ═══════════ LEVEL 2 : SUB TABS ═══════════ */
+    function renderSubTabs() {
+        const root = document.getElementById('sub-tabs');
+
+        root.innerHTML = subsOf().map(s => {
+            const active = s.id === activeSub;
+            const count  = MENU_ITEMS.filter(i => i.main === activeMain && (s.id === 'all' || i.sub === s.id)).length;
+            return `
+            <button data-sub="${s.id}"
+                class="sub-btn shrink-0 rounded-full border px-3.5 py-2 text-[11.5px] font-bold transition-all duration-200
+                ${active
+                    ? 'border-cream bg-cream text-surface-dark shadow-md'
+                    : 'border-white/10 bg-surface-card/70 text-cream/55 hover:border-white/25 hover:text-cream'}">
+                <span class="mr-1">${s.emoji}</span>${s.label}<span class="ml-1 text-[9.5px] font-black ${active ? 'text-surface-dark/45' : 'text-cream/30'}">${count}</span>
+            </button>`;
+        }).join('');
+
+        root.querySelectorAll('.sub-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (btn.dataset.sub === activeSub) return;
+                activeSub = btn.dataset.sub;
+                renderSubTabs();
+                renderMenu(false);
+            });
+        });
+    }
+
+    function centerActiveSub() {
+        const el = document.querySelector('#sub-tabs .sub-btn[data-sub="' + activeSub + '"]');
+        if (el) el.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+    }
+
+    /* ═══════════ FILTER ═══════════ */
+    function filteredItems() {
+        const q = query.trim().toLowerCase();
+        return MENU_ITEMS.filter(i => {
+            if (i.main !== activeMain) return false;
+            if (activeSub !== 'all' && i.sub !== activeSub) return false;
+            if (q) {
+                const hay = (i.name + ' ' + i.desc + ' ' + subObj(i.sub).label).toLowerCase();
+                if (!hay.includes(q)) return false;
+            }
+            return true;
+        });
+    }
+
+    /* ═══════════ CARDS ═══════════ */
+    function cardHTML(item, index, animate) {
+        const qty = cart[item.id] || 0;
+        const revealCls  = animate ? 'reveal' : '';
+        const revealAttr = animate ? `style="animation-delay:${Math.min(index, 8) * 40}ms"` : '';
+
+        return `
+        <article class="${revealCls} group relative flex gap-4 rounded-2xl border ${qty ? 'border-brand-500/50 bg-brand-500/[0.04]' : 'border-white/[0.07] bg-surface-card/70'} p-3 shadow-card backdrop-blur-xl transition hover:border-brand-500/40 hover:bg-surface-card" ${revealAttr}>
+            <div class="relative shrink-0">
+                <img src="${item.img}" alt="${item.name}" loading="lazy"
+                     class="h-24 w-24 rounded-xl object-cover transition duration-500 group-hover:scale-105 sm:h-28 sm:w-28">
+                ${qty ? `<span class="absolute -left-1.5 -top-1.5 grid h-6 min-w-[24px] place-items-center rounded-lg bg-brand-500 px-1.5 text-[11px] font-black text-white shadow-lg shadow-brand-500/40">${qty}</span>` : ''}
+            </div>
+
+            <div class="flex min-w-0 flex-1 flex-col">
+                <div class="flex items-start justify-between gap-2">
+                    <h3 class="font-display text-[15px] font-bold leading-snug text-cream sm:text-base">${item.name}</h3>
+                    <span class="hidden shrink-0 rounded-md bg-white/[0.06] px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-wider text-cream/40 sm:block">${subObj(item.sub).label}</span>
+                </div>
+                <p class="mt-1 line-clamp-2 text-[11.5px] leading-relaxed text-cream/45 sm:text-xs">${item.desc}</p>
+
+                <div class="mt-auto flex items-center justify-between pt-2.5">
+                    <span class="font-display text-base font-black text-brand-400 sm:text-lg">${fmt(item.price)}</span>
+                    ${stepperHTML(item.id, qty, 'card')}
+                </div>
+            </div>
+        </article>`;
+    }
+
+    function stepperHTML(id, qty, ctx) {
+        if (qty === 0) {
+            return `
+            <button onclick="changeQty(${id}, 1, '${ctx}')" class="flex items-center gap-1.5 rounded-xl bg-brand-500 px-3.5 py-2 text-xs font-extrabold text-white shadow-md shadow-brand-500/30 transition hover:bg-brand-600 active:scale-95 sm:text-sm">
+                <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M12 4v16m8-8H4"/></svg>
+                Tambah
+            </button>`;
+        }
+        return `
+        <div class="flex items-center gap-1 rounded-xl border border-brand-500/40 bg-brand-500/10 p-1">
+            <button onclick="changeQty(${id}, -1, '${ctx}')" class="grid h-7 w-7 place-items-center rounded-lg text-brand-400 transition hover:bg-brand-500/20 active:scale-90 sm:h-8 sm:w-8">
+                <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M20 12H4"/></svg>
+            </button>
+            <span class="min-w-[20px] text-center text-sm font-black text-cream">${qty}</span>
+            <button onclick="changeQty(${id}, 1, '${ctx}')" class="grid h-7 w-7 place-items-center rounded-lg text-brand-400 transition hover:bg-brand-500/20 active:scale-90 sm:h-8 sm:w-8">
+                <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M12 4v16m8-8H4"/></svg>
+            </button>
+        </div>`;
+    }
+
+    /* ═══════════ MENU RENDER ═══════════ */
+    function renderMenu(animate = false) {
+        const root  = document.getElementById('menu-sections');
+        const items = filteredItems();
+
+        if (!items.length) {
+            root.innerHTML = `
+            <div class="rounded-3xl border border-dashed border-white/15 bg-surface-card/50 py-16 text-center">
+                <p class="font-display text-xl font-bold text-cream">Tiada menu dijumpai</p>
+                <p class="mt-1.5 text-sm text-cream/45">Cuba kata kunci lain atau pilih kategori berbeza.</p>
+                <button onclick="resetFilters()" class="mt-5 rounded-xl border border-white/15 px-5 py-2.5 text-sm font-bold text-cream transition hover:bg-white/5">Papar semua ${mainObj(activeMain).label.toLowerCase()}</button>
+            </div>`;
+            return;
+        }
+
+        let html = '';
+
+        if (activeSub === 'all' && !query.trim()) {
+            // paparan berkelompok : satu seksyen setiap sub-kategori
+            let idx = 0;
+            subsOf().filter(s => s.id !== 'all').forEach(s => {
+                const list = items.filter(i => i.sub === s.id);
+                if (!list.length) return;
+                html += sectionHTML(`${s.emoji} ${s.label}`, list, idx, animate);
+                idx += list.length;
+            });
+        } else {
+            const title = query.trim()
+                ? `Hasil carian “${query.trim()}”`
+                : `${subObj(activeSub).emoji} ${subObj(activeSub).label}`;
+            html = sectionHTML(title, items, 0, animate);
+        }
+
+        root.innerHTML = html;
+    }
+
+    function sectionHTML(title, list, startIndex, animate) {
+        return `
+        <section class="scroll-mt-48">
+            <div class="mb-4 flex items-center gap-3">
+                <h2 class="font-display text-lg font-black tracking-tight text-cream sm:text-xl">${title}</h2>
+                <span class="text-[11px] font-bold uppercase tracking-widest text-cream/35">${list.length} hidangan</span>
+                <div class="h-px flex-1 bg-gradient-to-r from-white/15 to-transparent"></div>
+            </div>
+            <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+                ${list.map((item, i) => cardHTML(item, startIndex + i, animate)).join('')}
+            </div>
+        </section>`;
+    }
+
+    function resetFilters() {
+        activeSub = 'all';
+        query = '';
+        document.getElementById('search-input').value = '';
+        renderSubTabs();
+        renderMenu(true);
+    }
+
+    /* ═══════════ CART ═══════════ */
+    function changeQty(id, delta) {
+        const item = MENU_ITEMS.find(i => i.id === id);
+        const next = (cart[id] || 0) + delta;
+        if (next <= 0) delete cart[id];
+        else cart[id] = next;
+
+        if (delta > 0 && next === 1) showToast(item.name + ' ditambah');
+        updateAll();
+    }
+
+    function removeItem(id) { delete cart[id]; updateAll(); }
+    function clearCart() { cart = {}; updateAll(); }
+
+    function cartStats() {
+        let count = 0, total = 0;
+        for (const [id, qty] of Object.entries(cart)) {
+            const item = MENU_ITEMS.find(i => i.id == id);
+            if (item) { count += qty; total += item.price * qty; }
+        }
+        return { count, total };
+    }
+
+    function updateAll() {
+        const { count, total } = cartStats();
+
+        const bar = document.getElementById('floating-cart');
+        count > 0 ? bar.classList.remove('hidden') : bar.classList.add('hidden');
+        document.getElementById('cart-count').textContent = count;
+        document.getElementById('cart-total').textContent  = fmt(total);
+
+        const badge = document.getElementById('header-cart-count');
+        badge.textContent = count;
+        badge.classList.toggle('hidden', count === 0);
+
+        document.getElementById('drawer-subtotal').textContent = fmt(total);
+        document.getElementById('drawer-total').textContent     = fmt(total);
+        document.getElementById('checkout-btn').disabled = count === 0;
+        document.getElementById('clear-cart-btn').classList.toggle('hidden', count === 0);
+
+        renderCartItems();
+        renderMenu(false);   // kemas kini stepper tanpa animasi semula
+    }
+
+    function renderCartItems() {
+        const root = document.getElementById('cart-items');
+        const entries = Object.entries(cart);
+
+        if (!entries.length) {
+            root.innerHTML = `
+            <div class="grid h-full place-items-center py-16 text-center">
+                <div>
+                    <div class="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl border border-dashed border-white/20 text-cream/30">
+                        <svg class="h-6 w-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+                    </div>
+                    <p class="font-display text-lg font-bold text-cream">Pesanan masih kosong</p>
+                    <p class="mt-1 text-sm text-cream/40">Tambah menu kegemaran anda.</p>
+                </div>
+            </div>`;
+            return;
+        }
+
+        root.innerHTML = entries.map(([id, qty]) => {
+            const item = MENU_ITEMS.find(i => i.id == id);
+            if (!item) return '';
+            return `
+            <div class="mb-3 flex gap-3 rounded-2xl border border-white/[0.07] bg-surface-card/70 p-3">
+                <img src="${item.img}" alt="${item.name}" class="h-16 w-16 shrink-0 rounded-xl object-cover">
+                <div class="flex min-w-0 flex-1 flex-col">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <p class="truncate text-sm font-bold text-cream">${item.name}</p>
+                            <p class="text-xs font-semibold text-brand-400">${fmt(item.price)}</p>
+                        </div>
+                        <button onclick="removeItem(${item.id})" class="shrink-0 rounded-lg p-1.5 text-cream/30 transition hover:bg-red-500/10 hover:text-red-400" aria-label="Buang">
+                            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                        </button>
+                    </div>
+                    <div class="mt-auto flex items-center justify-between pt-2">
+                        ${stepperHTML(item.id, qty, 'drawer')}
+                        <span class="font-display text-sm font-black text-cream">${fmt(item.price * qty)}</span>
+                    </div>
+                </div>
+            </div>`;
+        }).join('');
+    }
+
+    /* ═══════════ OVERLAYS ═══════════ */
+    function openCart() {
+        document.getElementById('drawer').classList.add('open');
+        document.getElementById('drawer-backdrop').classList.add('open');
+        document.body.style.overflow = 'hidden';
+    }
+    function closeCart() {
+        document.getElementById('drawer').classList.remove('open');
+        document.getElementById('drawer-backdrop').classList.remove('open');
+        document.body.style.overflow = '';
+    }
+
+    function checkout() {
+        const { count, total } = cartStats();
+        if (!count) return;
+        document.getElementById('order-code').textContent  = '#DT-5-' + Math.floor(100 + Math.random() * 900);
+        document.getElementById('order-items').textContent = count + ' hidangan';
+        document.getElementById('order-total').textContent = fmt(total);
+        cart = {};
+        updateAll();
+        closeCart();
+        document.getElementById('success-modal').classList.add('open');
+        document.body.style.overflow = 'hidden';
+    }
+    function closeSuccess() {
+        document.getElementById('success-modal').classList.remove('open');
+        document.body.style.overflow = '';
+    }
+
+    let toastTimer;
+    function showToast(text) {
+        const t = document.getElementById('toast');
+        document.getElementById('toast-text').textContent = text;
+        t.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => t.classList.remove('show'), 1800);
+    }
+
+    /* ═══════════ INIT ═══════════ */
+    document.getElementById('search-input').addEventListener('input', e => {
+        query = e.target.value;
+        renderMenu(false);
+    });
+
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') { closeCart(); closeSuccess(); }
+    });
+
+    document.getElementById('stat-total').textContent = MENU_ITEMS.length;
+
+    renderMainTabs();
+    renderSubTabs();
+    renderMenu(true);
+    updateAll();
+    </script>
+</body>
+</html>

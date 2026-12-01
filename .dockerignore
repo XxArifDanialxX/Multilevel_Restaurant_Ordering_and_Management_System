@@ -1,0 +1,15 @@
+node_modules
+.next
+.git
+.env*
+*.tsbuildinfo
+coverage
+graphify-out
+.codegraph
+.agents
+.codex
+.aws
+.mimocode
+public/menu/uploads
+menu_images
+npm-debug.log*

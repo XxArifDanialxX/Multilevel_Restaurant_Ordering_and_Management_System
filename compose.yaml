@@ -1,0 +1,52 @@
+services:
+  db:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: dayana
+      POSTGRES_USER: dayana
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.docker}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dayana -d dayana"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    ports:
+      - "127.0.0.1:15432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  init:
+    build:
+      context: .
+      target: development
+    command: ["node", "scripts/bootstrap-compose.mjs"]
+    restart: "no"
+    environment:
+      DATABASE_URL: postgres://dayana:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.docker}@db:5432/dayana
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://dayana:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env.docker}@db:5432/dayana
+      SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET in .env.docker}
+      MENU_UPLOAD_DIR: /app/uploads
+      DAYANA_COMPOSE_RUNTIME: "1"
+      NODE_ENV: production
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    ports:
+      - "3000:3000"
+    volumes:
+      - menu_uploads:/app/uploads
+      - ./public/menu/uploads:/app/public/menu/uploads:ro
+
+volumes:
+  postgres_data:
+  menu_uploads:
