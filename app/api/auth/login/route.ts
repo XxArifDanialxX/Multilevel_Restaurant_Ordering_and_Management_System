@@ -27,7 +27,12 @@ export async function POST(req: Request) {
     response.cookies.set(SESSION_COOKIE, token, { httpOnly: true, sameSite: "lax", path: "/", secure: process.env.NODE_ENV === "production", maxAge: SESSION_MAX_AGE_SECONDS });
     return response;
   } catch (error) {
-    console.error("Staff login failed:", error);
+    const err = error instanceof Error ? error : null;
+    const cause = err && err.cause instanceof Error ? err.cause : null;
+    console.error("Staff login failed:", {
+      message: err?.message ?? String(error),
+      cause: cause?.message ?? (err?.cause ? String(err.cause) : null),
+    });
     return NextResponse.json({ error: "internal" }, { status: 500 });
   }
 }

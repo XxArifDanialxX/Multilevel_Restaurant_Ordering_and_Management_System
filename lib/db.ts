@@ -87,7 +87,7 @@ function getPool(): Pool {
     max: 5,
     connectionTimeoutMillis: 8_000,
     query_timeout: 8_000,
-    idleTimeoutMillis: 250,
+    idleTimeoutMillis: 5_000,
     allowExitOnIdle: true,
   };
 

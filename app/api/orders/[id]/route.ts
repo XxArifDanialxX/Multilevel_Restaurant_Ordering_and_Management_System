@@ -78,7 +78,12 @@ export async function GET(
       { headers: { "Cache-Control": "no-store" } },
     );
   } catch (err) {
-    console.error(`GET /api/orders/${idRaw} failed:`, err);
+    const error = err instanceof Error ? err : null;
+    const cause = error && error.cause instanceof Error ? error.cause : null;
+    console.error(`GET /api/orders/${idRaw} failed:`, {
+      message: error?.message ?? String(err),
+      cause: cause?.message ?? (error?.cause ? String(error.cause) : null),
+    });
     return NextResponse.json({ error: "internal" }, { status: 500 });
   }
 }

@@ -23,8 +23,16 @@ export async function POST(req: Request) {
     response.cookies.set(OWNER_COOKIE, await signOwner(owner.id, owner.sessionVersion), ownerCookieOptions);
     return response;
   } catch (error) {
-    console.error("Owner login failed:", error);
-    const code = error && typeof error === "object" && "code" in error ? String(error.code) : "";
+    const err = error instanceof Error ? error : null;
+    const cause = err && err.cause instanceof Error ? err.cause : null;
+    const code =
+      (cause && "code" in cause ? String((cause as { code?: unknown }).code) : "") ||
+      (err && "code" in err ? String((err as { code?: unknown }).code) : "");
+    console.error("Owner login failed:", {
+      message: err?.message ?? String(error),
+      cause: cause?.message ?? (err?.cause ? String(err.cause) : null),
+      code: code || null,
+    });
     if (["ECONNREFUSED", "ETIMEDOUT", "EPERM"].includes(code)) return NextResponse.json({ error: "database_unavailable" }, { status: 503 });
     if (["42P01", "42703"].includes(code)) return NextResponse.json({ error: "migration_required" }, { status: 503 });
     return NextResponse.json({ error: "internal" }, { status: 500 });
