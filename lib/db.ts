@@ -7,13 +7,17 @@ type CloudflareDbEnv = {
   DATABASE_URL?: string;
 };
 
-const cfContextSymbol = Symbol.for("__cloudflare-context__");
+type CloudflareContext = {
+  env?: CloudflareDbEnv;
+};
 
-function getCloudflareEnv(): CloudflareDbEnv | undefined {
-  const ctx = (globalThis as Record<PropertyKey, unknown>)[cfContextSymbol] as
-    | { env?: CloudflareDbEnv }
+const cfContextSymbol = Symbol.for("__cloudflare-context__");
+const requestPools = new WeakMap<CloudflareContext, Pool>();
+
+function getCloudflareContext(): CloudflareContext | undefined {
+  return (globalThis as Record<PropertyKey, unknown>)[cfContextSymbol] as
+    | CloudflareContext
     | undefined;
-  return ctx?.env;
 }
 
 /** Enable TLS automatically for Supabase hosts when sslmode is not explicitly set. */
@@ -41,8 +45,9 @@ export function pgPoolOptions(
 }
 
 /**
- * HMR-safe connection pool for Node/Docker; per-operation single-use pool on
- * Cloudflare Workers so TCP sockets are never reused across isolated requests.
+ * HMR-safe connection pool for Node/Docker; one request-scoped pool per HTTP
+ * invocation on Cloudflare Workers so multi-query routes share one socket
+ * without leaking connections across isolated requests.
  */
 const globalForDb = globalThis as unknown as { __pgPool?: Pool };
 
@@ -59,24 +64,40 @@ function getNodePool(): Pool {
 }
 
 function getPool(): Pool {
-  const cfEnv = getCloudflareEnv();
-  if (!cfEnv) {
+  const cfCtx = getCloudflareContext();
+  if (!cfCtx?.env) {
     return getNodePool();
   }
 
-  const hyperdriveUrl = cfEnv.HYPERDRIVE?.connectionString;
+  const existing = requestPools.get(cfCtx);
+  if (existing) {
+    return existing;
+  }
+
+  const hyperdriveUrl = cfCtx.env.HYPERDRIVE?.connectionString;
   const connectionString =
-    hyperdriveUrl ?? cfEnv.DATABASE_URL ?? process.env.DATABASE_URL;
+    hyperdriveUrl ?? cfCtx.env.DATABASE_URL ?? process.env.DATABASE_URL;
   if (!connectionString) {
     throw new Error("DATABASE_URL or HYPERDRIVE binding is missing");
   }
 
   // Hyperdrive terminates TLS to Supabase itself; direct Supabase URLs need TLS.
-  return new Pool(
+  // Keep max <= 5 to stay within Cloudflare Workers' 6-socket per-request cap.
+  const workerPoolDefaults: Omit<PoolConfig, "connectionString"> = {
+    max: 5,
+    connectionTimeoutMillis: 8_000,
+    query_timeout: 8_000,
+    idleTimeoutMillis: 250,
+    allowExitOnIdle: true,
+  };
+
+  const requestPool = new Pool(
     hyperdriveUrl
-      ? { connectionString: hyperdriveUrl, max: 1, maxUses: 1 }
-      : pgPoolOptions(connectionString, { max: 1, maxUses: 1 }),
+      ? { connectionString: hyperdriveUrl, ...workerPoolDefaults }
+      : pgPoolOptions(connectionString, workerPoolDefaults),
   );
+  requestPools.set(cfCtx, requestPool);
+  return requestPool;
 }
 
 // Keep Pool.prototype on the proxy target so Drizzle recognizes it as a Pool in transactions.
