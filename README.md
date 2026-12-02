@@ -2,9 +2,76 @@
 
 Restaurant ordering and management system built with Next.js 16, React 19, TypeScript, Tailwind CSS v4, PostgreSQL 17, and Drizzle ORM. Customers order from a QR menu, a cashier confirms payment, and the kitchen completes the order. The owner manages sales and restaurant operations under `/admin`.
 
+**Live deployment:** <https://dayana-tomyam.arifdanial200188.workers.dev>
+
 ![Dayana Tomyam & Western Application Workflow](./image/Dayana-workflow.jpg)
 
-## Start the app in Windows + WSL
+## Deployment Architecture (Production)
+
+The production application is deployed across **Cloudflare** and **Supabase** while retaining full local **Docker Compose** support for development:
+
+| Layer | Platform / Service | Details |
+|---|---|---|
+| Frontend & API Backend | **Cloudflare Workers** (`@opennextjs/cloudflare`) | Next.js 16 App Router + API Route Handlers bundled via OpenNext (`wrangler.jsonc`, `open-next.config.ts`) |
+| Database | **Supabase** (PostgreSQL 17) | Managed PostgreSQL storing tables, menu items, orders, shifts, expenses, staff permissions, and activity logs |
+| Database Connection Pooling | **Cloudflare Hyperdrive** | Edge connection pooling directly to Supabase PostgreSQL (`db.<project-ref>.supabase.co:5432`) with query caching disabled for real-time POS/KDS state; request-scoped `pg` pooling in `lib/db.ts` |
+| Owner Menu Photo Uploads | **Supabase Storage** | Private `menu-uploads` bucket accessed server-side via `lib/menu-uploads.ts` and served through `/api/menu/uploads/[file]` with immutable caching |
+| Local Development | **Docker Compose** | Local Next.js container + PostgreSQL 17 container with persistent data and upload volumes |
+
+### Live Screens
+
+| Screen | Live Address |
+|---|---|
+| Customer table selection | <https://dayana-tomyam.arifdanial200188.workers.dev/> |
+| Customer menu | <https://dayana-tomyam.arifdanial200188.workers.dev/menu> |
+| Cashier login | <https://dayana-tomyam.arifdanial200188.workers.dev/cashier/login> |
+| Kitchen login | <https://dayana-tomyam.arifdanial200188.workers.dev/kitchen/login> |
+| Owner login | <https://dayana-tomyam.arifdanial200188.workers.dev/admin/login> |
+
+## Deploy to Cloudflare Workers + Supabase
+
+### 1. Prepare Supabase
+
+1. Create a Supabase project and create a **private** Storage bucket named `menu-uploads`.
+2. From **Supabase → Connect**, copy the **Session pooler** connection string (port `5432`) and bootstrap the database once from your local terminal:
+
+   ```bash
+   export DATABASE_URL="postgresql://postgres.<PROJECT_REF>:<PASSWORD>@aws-0-<REGION>.pooler.supabase.com:5432/postgres?sslmode=require"
+   npx drizzle-kit push
+   npm run db:migrate
+   npm run db:seed
+
+   read -r -p 'Owner email: ' OWNER_EMAIL
+   read -r -s -p 'Owner password (at least 12 characters): ' OWNER_PASSWORD; echo
+   OWNER_EMAIL="$OWNER_EMAIL" OWNER_PASSWORD="$OWNER_PASSWORD" npm run owner:create
+
+   unset DATABASE_URL OWNER_EMAIL OWNER_PASSWORD
+   ```
+
+### 2. Configure Cloudflare Hyperdrive & Worker
+
+1. In **Cloudflare Dashboard → Storage & Databases → Hyperdrive**, connect a PostgreSQL database using Supabase's **Direct connection** (`db.<PROJECT_REF>.supabase.co`, port `5432`, user `postgres`), and set **Query caching** to **Disabled** so order and KDS polling stay real-time.
+2. Put the Hyperdrive configuration ID in [wrangler.jsonc](wrangler.jsonc) under `hyperdrive[0].id` (keep `localConnectionString` for Wrangler's local platform proxy during deployment).
+3. In **Cloudflare Dashboard → Workers & Pages → `dayana-tomyam` → Settings → Variables and Secrets**, add these secrets:
+
+   | Secret / Variable | Purpose |
+   |---|---|
+   | `SESSION_SECRET` | Random 32+ byte signing secret (`openssl rand -base64 32`) for staff and owner JWT sessions |
+   | `SUPABASE_URL` | `https://<PROJECT_REF>.supabase.co` (from **Project Settings → Data API**) |
+   | `SUPABASE_SERVICE_ROLE_KEY` | Supabase secret key (`sb_secret_...` or legacy `service_role` key) for server-side Storage uploads |
+   | `SUPABASE_MENU_BUCKET` | Bucket name (`menu-uploads`, optional — defaults to `menu-uploads`) |
+   | `DATABASE_URL` | Optional fallback Postgres URL when `HYPERDRIVE` is not bound |
+
+4. Under **Settings → Build**, set **Build command** to `npm run cf:build` and **Deploy command** to `npx wrangler deploy` (or deploy manually from your terminal):
+
+   ```bash
+   npx wrangler login
+   npm run deploy
+   ```
+
+> **Note on Cloudflare plan:** Password and PIN verification use `bcryptjs` (cost 12), which requires more than the 10 ms CPU limit of the Workers Free Plan. Use the **Cloudflare Workers Paid Plan** for production logins.
+
+## Start the app locally in Windows + WSL
 
 The application runs through Docker Compose. You need Docker Desktop with the **WSL 2 backend** and WSL integration enabled for the Debian distribution containing this project. Docker's [WSL setup guide](https://docs.docker.com/desktop/features/wsl/) shows the Windows settings.
 
@@ -111,7 +178,7 @@ The default [compose.yaml](compose.yaml) defines three services:
 - `init`: checks the base tables, applies additive migrations, and seeds the menu once. It must finish successfully before the app starts.
 - `web`: the Next.js application. [compose.dev.yaml](compose.dev.yaml) adds live source mounts for development.
 
-Owner-uploaded JPG, PNG, and WebP menu images are stored in the persistent `menu_uploads` volume. The 56 seeded menu items use distinct owner-provided photos copied from `menu_images/` into `public/menu/` with `owner-` filenames. Older free-licensed photos remain in `public/menu/`; see [public/menu/CREDITS.md](public/menu/CREDITS.md). The database stores image paths, not image bytes. Back up the PostgreSQL and upload volumes together if you need to preserve orders and owner-added images.
+Owner-uploaded JPG, PNG, and WebP menu images are stored in **Supabase Storage** (`menu-uploads`) when `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are configured (Cloudflare production), and fall back to the persistent `menu_uploads` Docker volume in local development. The 56 seeded menu items use distinct owner-provided photos copied from `menu_images/` into `public/menu/` with `owner-` filenames. Older free-licensed photos remain in `public/menu/`; see [public/menu/CREDITS.md](public/menu/CREDITS.md). The database stores image paths, not image bytes. Back up PostgreSQL and uploaded images together if you need to preserve orders and owner-added dishes.
 
 `.env.docker` is generated automatically, contains the local PostgreSQL password and session secret, and is ignored by Git. Compose sets `DATABASE_URL` internally. `.env.local` belongs only to older host-side maintenance scripts and is not used by the Compose app. The legacy WSL PostgreSQL service is left untouched.
 
@@ -123,12 +190,13 @@ The repository uses **npm**. The Docker image installs dependencies with `npm ci
 npm ci
 npm run lint
 npm run build
-node --import tsx --test tests/business-day.test.ts
+npm run cf:build
+node --import tsx --test tests/business-day.test.ts tests/owner-origin.test.ts
 ```
 
-`npm run build` is also run while building the production Docker image. The `db:push`, `db:migrate`, `db:seed`, and `owner:create` npm scripts still target `.env.local` for legacy host-side use; normal Compose startup runs its own database setup. Do not run `db:push` against an existing database with orders without reviewing its proposed changes. `npm run images:fetch` is an optional, non-destructive way to download missing free-licensed menu photos into `public/menu/`.
+`npm run build` is also run while building the production Docker image, and `npm run cf:build` / `npm run deploy` bundle and deploy the OpenNext Cloudflare Worker. The `db:push`, `db:migrate`, `db:seed`, and `owner:create` npm scripts still target `.env.local` for host-side or Supabase bootstrap use; normal Compose startup runs its own database setup. Do not run `db:push` against an existing database with orders without reviewing its proposed changes. `npm run images:fetch` is an optional, non-destructive way to download missing free-licensed menu photos into `public/menu/`.
 
-For architecture and project history, see [ARCHITECTURE.md](ARCHITECTURE.md), [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md), and [TASKS.md](TASKS.md).
+For architecture and business flow details, see [ARCHITECTURE.md](ARCHITECTURE.md) and [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md).
 
 ## Troubleshooting
 
