@@ -16,7 +16,6 @@ export function ConfirmModal({
   children,
   confirmLabel = "Confirm",
   cancelLabel = "Cancel",
-  tone = "default",
   busy = false,
   onConfirm,
   onClose,
@@ -58,12 +57,12 @@ export function ConfirmModal({
 
   return (
     <div
-      className={cn("fixed inset-0 z-[70] grid place-items-center p-4 backdrop-blur-[13px] animate-fade-in", tone === "kitchen" ? "bg-[#08120f]/80" : "bg-[rgba(7,38,44,.45)]")}
+      className="fixed inset-0 z-[70] grid place-items-center bg-[#08120f]/80 p-4 backdrop-blur-[13px] animate-fade-in"
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-title"
     >
-      <div className={cn("w-full max-w-sm animate-fade-up overflow-hidden rounded-[25px] border backdrop-blur-[38px]", tone === "kitchen" ? "border-[#4a5b54] bg-[#1b2523]/95 shadow-[0_35px_100px_rgba(0,0,0,.55),inset_0_1px_rgba(255,255,255,.06)]" : "border-white/80 bg-[linear-gradient(140deg,rgba(248,255,252,.84),rgba(225,242,237,.75))] shadow-[0_35px_100px_rgba(8,42,42,.27),inset_0_1px_rgba(255,255,255,.95)]")}>
+      <div className="w-full max-w-sm animate-fade-up overflow-hidden rounded-[25px] border border-[#34413d] bg-[linear-gradient(160deg,#1b2523_0%,#141e1c_100%)] shadow-[0_35px_100px_rgba(0,0,0,.6),inset_0_1px_rgba(255,255,255,.06)]">
         <div className="flex items-start justify-between gap-3 px-5 pb-1 pt-5">
           <h3
             id="confirm-title"
@@ -76,9 +75,9 @@ export function ConfirmModal({
             onClick={onClose}
             disabled={busy}
             aria-label="Close"
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-border text-text-muted transition hover:bg-muted active:scale-90 focus-visible-ring disabled:opacity-40"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#34413d] bg-[#202c29] text-text-muted transition hover:border-[#4a5b54] hover:bg-[#273632] hover:text-text active:scale-95 focus-visible-ring disabled:opacity-40"
           >
-            <IconX size={16} />
+            <IconX size={18} strokeWidth={2.25} />
           </button>
         </div>
 
@@ -95,7 +94,7 @@ export function ConfirmModal({
               type="button"
               onClick={onClose}
               disabled={busy}
-              className="min-h-[48px] flex-1 rounded-[10px] border border-border bg-surface px-4 py-3 text-sm font-extrabold text-text transition hover:bg-muted focus-visible-ring disabled:opacity-40"
+              className="min-h-[48px] flex-1 rounded-[10px] border border-[#34413d] bg-[#202c29] px-4 py-3 text-sm font-extrabold text-text transition hover:border-[#4a5b54] hover:bg-[#273632] focus-visible-ring disabled:opacity-40"
             >
               {cancelLabel}
             </button>
@@ -106,7 +105,7 @@ export function ConfirmModal({
               disabled={busy}
               className={cn(
                 "min-h-[48px] flex-1 rounded-[10px] px-4 py-3 text-sm font-extrabold transition focus-visible-ring",
-                "bg-[linear-gradient(125deg,rgba(30,95,85,.96),rgba(26,71,75,.93))] text-white shadow-[0_8px_20px_rgba(30,91,85,.18)] hover:brightness-110 disabled:opacity-50",
+                "bg-[linear-gradient(125deg,#1e5f55,#184945)] text-white shadow-[0_8px_20px_rgba(0,0,0,.3)] hover:brightness-110 disabled:opacity-50",
               )}
             >
               {busy ? "…" : confirmLabel}

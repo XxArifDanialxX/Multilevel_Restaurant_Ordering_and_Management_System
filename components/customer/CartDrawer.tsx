@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useCustomer } from "./CustomerContext";
 import { MenuImage } from "./MenuImage";
 import { BrandLogo } from "@/components/shared/BrandLogo";
+import { IconMinus, IconPlus, IconX } from "@/components/ui/icons";
 import { formatRM } from "@/lib/utils";
 
 /**
@@ -131,9 +132,9 @@ export function CartDrawer({
               type="button"
               onClick={() => setCartOpen(false)}
               aria-label="Tutup pesanan"
-              className="grid h-11 w-11 place-items-center rounded-full border border-border bg-surface text-2xl leading-none text-text transition hover:bg-muted focus-visible-ring"
+              className="flex h-11 w-11 items-center justify-center rounded-full border border-border bg-surface text-text transition hover:bg-muted focus-visible-ring"
             >
-              ×
+              <IconX size={18} strokeWidth={2.25} />
             </button>
           </div>
         </div>
@@ -178,9 +179,9 @@ export function CartDrawer({
                           : setQuantity(line.menuItemId, line.quantity - 1)
                       }
                       aria-label={`Kurangkan ${line.name}`}
-                      className="grid h-11 w-10 place-items-center rounded-[10px] bg-surface text-lg font-extrabold text-primary transition hover:bg-brand-50 focus-visible-ring"
+                      className="flex h-11 w-11 items-center justify-center rounded-[10px] bg-surface text-primary transition hover:bg-brand-50 focus-visible-ring"
                     >
-                      −
+                      <IconMinus size={17} strokeWidth={2.5} />
                     </button>
                     <b className="min-w-[24px] text-center text-xs font-extrabold text-text tabular-nums">
                       {line.quantity}
@@ -189,9 +190,9 @@ export function CartDrawer({
                       type="button"
                       onClick={() => setQuantity(line.menuItemId, line.quantity + 1)}
                       aria-label={`Tambah ${line.name}`}
-                      className="grid h-11 w-10 place-items-center rounded-[10px] bg-surface text-lg font-extrabold text-primary transition hover:bg-brand-50 focus-visible-ring"
+                      className="flex h-11 w-11 items-center justify-center rounded-[10px] bg-surface text-primary transition hover:bg-brand-50 focus-visible-ring"
                     >
-                      +
+                      <IconPlus size={17} strokeWidth={2.5} />
                     </button>
                   </div>
                 </li>

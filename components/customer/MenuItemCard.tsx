@@ -2,6 +2,7 @@
 
 import { useCustomer } from "./CustomerContext";
 import { MenuImage } from "./MenuImage";
+import { IconMinus, IconPlus } from "@/components/ui/icons";
 import { cn, formatRM } from "@/lib/utils";
 import type { MenuCategoryItem } from "@/lib/hooks/use-menu";
 
@@ -64,9 +65,9 @@ export function MenuItemCard({
               type="button"
               onClick={add}
               aria-label={`Tambah ${item.name}`}
-              className="grid h-11 w-11 shrink-0 place-items-center rounded-[12px] bg-primary text-2xl font-medium leading-none text-white transition hover:bg-primary-strong active:scale-95 focus-visible-ring"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] bg-primary text-white transition hover:bg-primary-strong active:scale-95 focus-visible-ring"
             >
-              +
+              <IconPlus size={20} strokeWidth={2.4} />
             </button>
           ) : (
             <div className="flex shrink-0 items-center gap-[3px] rounded-[13px] border border-[#f2dfc9] bg-[#fcf2e7] p-[2px]">
@@ -76,9 +77,9 @@ export function MenuItemCard({
                   qty === 1 ? removeItem(item.id) : setQuantity(item.id, qty - 1)
                 }
                 aria-label={`Kurangkan ${item.name}`}
-                className="grid h-11 w-11 place-items-center rounded-[10px] bg-surface text-xl font-extrabold text-primary transition hover:bg-brand-50 focus-visible-ring"
+                className="flex h-11 w-11 items-center justify-center rounded-[10px] bg-surface text-primary transition hover:bg-brand-50 focus-visible-ring"
               >
-                −
+                <IconMinus size={18} strokeWidth={2.5} />
               </button>
               <b className="min-w-[17px] text-center text-xs font-extrabold text-text tabular-nums">
                 {qty}
@@ -87,9 +88,9 @@ export function MenuItemCard({
                 type="button"
                 onClick={() => setQuantity(item.id, qty + 1)}
                 aria-label={`Tambah ${item.name}`}
-                className="grid h-11 w-11 place-items-center rounded-[10px] bg-surface text-xl font-extrabold text-primary transition hover:bg-brand-50 focus-visible-ring"
+                className="flex h-11 w-11 items-center justify-center rounded-[10px] bg-surface text-primary transition hover:bg-brand-50 focus-visible-ring"
               >
-                +
+                <IconPlus size={18} strokeWidth={2.5} />
               </button>
             </div>
           )}

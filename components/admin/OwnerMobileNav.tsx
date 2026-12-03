@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BrandLogo } from "@/components/shared/BrandLogo";
+import { IconX } from "@/components/ui/icons";
 import { OwnerLogout } from "./OwnerLogout";
 
 type IconName = "home" | "chart" | "receipt" | "menu" | "wallet" | "ranking" | "cashier" | "users" | "activity";
@@ -62,7 +63,7 @@ export function OwnerMobileNav({ ownerEmail }: { ownerEmail: string }) {
     <button type="button" aria-label="Buka navigasi" aria-controls="owner-mobile-drawer" aria-expanded={open} onClick={() => setOpen(true)} className="owner-field grid h-11 w-11 shrink-0 place-items-center rounded-xl lg:hidden"><OwnerIcon name="menu" size={20}/></button>
     {open && <div className="owner-overlay fixed inset-0 z-50 lg:hidden" onClick={() => setOpen(false)}>
       <aside id="owner-mobile-drawer" role="dialog" aria-modal="true" aria-label="Navigasi pemilik" className="owner-sidebar flex h-dvh w-[min(82vw,300px)] flex-col overflow-y-auto px-4 py-6" onClick={event => event.stopPropagation()}>
-        <div className="mb-7 flex items-center justify-between gap-2"><div className="flex items-center gap-2"><BrandLogo decorative className="h-11 w-11" /><span className="text-sm font-extrabold tracking-tight">DAYANA TOMYAM</span></div><button type="button" autoFocus aria-label="Tutup navigasi" onClick={() => setOpen(false)} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-xl text-white">×</button></div>
+        <div className="mb-7 flex items-center justify-between gap-2"><div className="flex items-center gap-2"><BrandLogo decorative className="h-11 w-11" /><span className="text-sm font-extrabold tracking-tight">DAYANA TOMYAM</span></div><button type="button" autoFocus aria-label="Tutup navigasi" onClick={() => setOpen(false)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white"><IconX size={18} strokeWidth={2.25} /></button></div>
         <nav className="space-y-1">{groups.map(group => <div key={group.title}><p className="mb-2 mt-5 px-3 text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#8d8175]">{group.title}</p>{group.links.map(link => <Link key={link.href} href={link.href} onClick={() => setOpen(false)} aria-current={pathname===link.href?"page":undefined} className={`mb-1 flex min-h-[48px] items-center gap-3 rounded-xl px-3.5 text-sm font-semibold ${pathname===link.href?"owner-nav-active":"owner-nav-idle text-[#b6a99a]"}`}><OwnerIcon name={link.icon}/>{link.label}</Link>)}</div>)}</nav>
         <div className="mt-auto border-t border-white/[0.07] pt-4"><p className="truncate px-2 text-xs font-bold">{ownerEmail}</p><p className="px-2 text-[11px] text-text-muted">Pemilik restoran</p><div className="mt-2"><OwnerLogout /></div></div>
       </aside>
