@@ -111,15 +111,15 @@ export function PaymentMethodModal({
       {/* Step 1 — choose payment method */}
       {!confirming && (
         <div
-          className="fixed inset-0 z-[70] grid place-items-center bg-black/70 p-4 backdrop-blur-lg animate-fade-in"
+          className="fixed inset-0 z-[70] grid place-items-center bg-[#08120f]/80 p-4 backdrop-blur-[13px] animate-fade-in"
           role="dialog"
           aria-modal="true"
           aria-labelledby="pay-method-title"
         >
-          <div className="w-full max-w-sm animate-fade-up rounded-[25px] border border-white/80 bg-[linear-gradient(140deg,rgba(248,255,252,.84),rgba(225,242,237,.75))] p-5 shadow-[0_35px_100px_rgba(8,42,42,.27),inset_0_1px_rgba(255,255,255,.95)] backdrop-blur-[38px] sm:p-6">
+          <div className="w-full max-w-sm animate-fade-up rounded-[25px] border border-[#34413d] bg-[linear-gradient(160deg,#1b2523_0%,#141e1c_100%)] p-5 shadow-[0_35px_100px_rgba(0,0,0,.6),inset_0_1px_rgba(255,255,255,.06)] sm:p-6">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-brass-600">
+                <p className="text-[10px] font-extrabold uppercase tracking-[0.2em] text-primary">
                   Payment · order #{orderId}
                 </p>
                 <h3
@@ -133,9 +133,9 @@ export function PaymentMethodModal({
                 type="button"
                 onClick={onClose}
                 aria-label="Close"
-                className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-border text-text-muted transition hover:bg-muted active:scale-90 focus-visible-ring"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[#34413d] bg-[#202c29] text-text-muted transition hover:border-[#4a5b54] hover:bg-[#273632] hover:text-text active:scale-95 focus-visible-ring"
               >
-                <IconX size={16} />
+                <IconX size={18} strokeWidth={2.25} />
               </button>
             </div>
 
@@ -158,7 +158,7 @@ export function PaymentMethodModal({
                   }}
                   className={cn(
                     "flex min-h-[110px] flex-col items-center justify-center gap-2 rounded-2xl border-2 p-4 transition focus-visible-ring",
-                    "border-border bg-muted text-text hover:border-primary/50 hover:bg-surface-raised",
+                    "border-[#34413d] bg-[#202c29] text-text hover:border-primary hover:bg-[#273632]",
                     "active:scale-[0.98]",
                   )}
                   aria-label={`Pay by ${methodMeta[m].label}`}
@@ -183,6 +183,7 @@ export function PaymentMethodModal({
       {/* Step 2 — final confirmation */}
       <ConfirmModal
         open={confirming}
+        tone="kitchen"
         title="Confirm payment?"
         description={`${method ? methodMeta[method].label : ""} · ${formatRM(
           totalCents,

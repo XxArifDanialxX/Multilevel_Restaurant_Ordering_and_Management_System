@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { IconX } from "@/components/ui/icons";
 
 type Row = Record<string, unknown>;
 type System = "cashier" | "kitchen";
@@ -34,7 +35,7 @@ function Modal({ title, close, children }: { title: string; close: () => void; c
     <div ref={panel} onKeyDown={event => { if (event.key !== "Tab") return; const controls = panel.current?.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select:not(:disabled)'); if (!controls?.length) return; const first = controls[0], last = controls[controls.length - 1]; if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); } else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); } }} className="owner-modal max-h-[calc(100dvh-2rem)] w-full max-w-lg overflow-y-auto rounded-[24px] p-5 sm:p-6">
       <div className="mb-5 flex items-start justify-between gap-4">
         <div><p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#fdba74]">Pengurusan pekerja</p><h2 className="mt-1 text-xl font-extrabold tracking-tight text-text">{title}</h2></div>
-        <button type="button" autoFocus aria-label="Tutup" onClick={close} className="owner-field grid h-11 w-11 shrink-0 place-items-center rounded-xl text-xl text-text-muted hover:bg-white/10">×</button>
+        <button type="button" autoFocus aria-label="Tutup" onClick={close} className="owner-field flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-text-muted hover:bg-white/10"><IconX size={18} strokeWidth={2.25} /></button>
       </div>
       {children}
     </div>

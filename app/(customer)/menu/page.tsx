@@ -15,6 +15,7 @@ import { CartDrawer } from "@/components/customer/CartDrawer";
 import { Toast } from "@/components/customer/Toast";
 import { Spinner } from "@/components/shared/Spinner";
 import { ErrorState } from "@/components/shared/ErrorState";
+import { IconX } from "@/components/ui/icons";
 import { mainTabFor, subLabel } from "@/lib/menu-taxonomy";
 import { useMenu } from "@/lib/hooks/use-menu";
 
@@ -212,9 +213,9 @@ export default function MenuPage() {
                 type="button"
                 onClick={() => setQuery("")}
                 aria-label="Padam carian"
-                className="absolute right-1.5 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center text-2xl text-text-muted transition hover:text-text focus-visible-ring"
+                className="absolute right-1.5 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-xl text-text-muted transition hover:text-text focus-visible-ring"
               >
-                ×
+                <IconX size={18} strokeWidth={2.25} />
               </button>
             )}
           </div>
